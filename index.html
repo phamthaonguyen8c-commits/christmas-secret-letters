@@ -1,255 +1,1810 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Christmas Secret Letters 🎄</title>
-<style>
-* { box-sizing:border-box; }
-body { margin:0; font-family:Arial,sans-serif; color:#65434d; background:linear-gradient(145deg,#e6f4ec,#fce5ed,#fff3e6); min-height:100vh; }
-header { text-align:center; padding:22px 10px 8px; }
-h1 { color:#d96c91; font-family:Georgia,serif; margin:8px; font-size:clamp(25px,5vw,42px); }
-header p { color:#97717c; }
-#scene { height:480px; width:100%; position:relative; overflow:hidden; touch-action:pan-y; }
-#scene canvas { display:block; width:100%; height:100%; }
-.panel { width:min(92%,480px); margin:15px auto 30px; padding:22px; border-radius:22px; background:#fffaf8; box-shadow:0 8px 30px #b77d8c25; }
-input, textarea, select, button { width:100%; padding:12px; margin:7px 0; border:1px solid #f0c8d3; border-radius:12px; font:inherit; }
-textarea { resize:vertical; }
-button { border:0; background:#e982a5; color:white; font-weight:bold; cursor:pointer; }
-button:hover { background:#d96891; }
-button.secondary { background:#a6cdb9; color:#315d49; }
-button.danger { background:#d97777; }
-button:disabled { opacity:.5; cursor:not-allowed; }
-.color-row { display:flex; align-items:center; gap:10px; }
-.color-row input { width:65px; height:42px; }
-#letterOverlay { position:fixed; inset:0; background:#172b2bc9; display:none; align-items:center; justify-content:center; padding:20px; z-index:10; }
-.letter { width:min(100%,390px); padding:30px 23px; background:linear-gradient(145deg,#fff8f3,#ffe4ec); border:5px solid white; border-radius:20px; box-shadow:0 10px 50px #0005; text-align:center; animation:appear .4s ease; }
-@keyframes appear { from { transform:scale(.65) rotate(-5deg); opacity:0; } to { transform:scale(1) rotate(0); opacity:1; } }
-.envelope { font-size:48px; }
-.letter h2 { color:#d96c91; font-family:Georgia,serif; }
-#letterText { white-space:pre-wrap; line-height:1.8; color:#76515d; overflow-wrap:anywhere; }
-#qr { background:white; width:fit-content; padding:12px; margin:15px auto; border-radius:12px; }
-.hint { color:#a17d88; font-size:13px; line-height:1.7; }
-.hidden { display:none !important; }
-#status { font-size:13px; color:#a16c80; text-align:center; }
-footer { text-align:center; padding:15px; color:#a17d88; font-size:13px; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas - Thiệp Giáng Sinh Pastel 3D</title>
+    
+    <!-- Google Fonts: Pacifico cho tiêu đề mềm mại và Quicksand cho nội dung tiếng Việt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <!-- QRCode.js để tạo mã QR chia sẻ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- LZ-String giúp nén dữ liệu lời chúc siêu gọn để mã QR thưa thoáng, cực kỳ dễ quét -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background-color: #ffd6e5;
+            user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        .font-handwriting {
+            font-family: 'Pacifico', cursive;
+        }
+        /* Hiệu ứng chữ tiêu đề rose-gold / hồng dâu nổi bật trên nền trời pastel */
+        .title-pastel {
+            background: linear-gradient(180deg, #b83b68 0%, #d95d87 60%, #e883a3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.95)) drop-shadow(0 4px 16px rgba(244, 143, 177, 0.45));
+        }
+        .subtitle-pastel {
+            color: #9e4766;
+            text-shadow: 0 1px 10px rgba(255, 255, 255, 0.95), 0 0 18px rgba(255, 240, 245, 0.9);
+        }
+        /* Glassmorphism tông trắng sữa - hồng phấn mềm mại */
+        .glass-panel {
+            background: rgba(255, 250, 252, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.98);
+            box-shadow: 0 14px 40px rgba(190, 110, 140, 0.25);
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(244, 154, 194, 0.65);
+            color: #9e3f63;
+            box-shadow: 0 4px 15px rgba(216, 130, 165, 0.22);
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .glass-btn:hover, .glass-btn:active {
+            background: rgba(255, 240, 246, 0.96);
+            border-color: #ec7fa9;
+            transform: translateY(-2px) scale(1.03);
+        }
+        .glass-btn.active {
+            background: linear-gradient(135deg, #f48fb1, #e57399);
+            border-color: #ffffff;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(229, 115, 153, 0.4);
+        }
+        /* Thanh cuộn mềm mại */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fff0f5;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f4a7c4;
+            border-radius: 10px;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.2s ease-in-out infinite;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(14px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-pop {
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+    </style>
 </head>
 <body>
-<header>
-  <div style="font-size:35px">❄️ 🎀 ❄️</div>
-  <h1>Merry Christmas</h1>
-  <p>A little world full of wishes and love ♡</p>
-</header>
-<div id="scene"></div>
-<div class="panel" id="viewerPanel">
-  <h2>🎁 Christmas Secret Letters</h2>
-  <p>Hãy xoay cây thông, chọn một quả cầu và khám phá lá thư bí mật bên trong nhé!</p>
-  <p class="hint">🖱️ Kéo chuột hoặc vuốt màn hình để xoay cây thông. Chạm vào quả cầu để mở thư.</p>
-</div>
-<div class="panel hidden" id="editorPanel">
-  <h2>🎀 Bảng trang trí của chủ thiệp</h2>
-  <p id="editModeText" class="hint">Tạo những lời chúc bí mật của riêng cậu nhé!</p>
-  <textarea id="wishInput" rows="3" placeholder="Viết lời chúc của cậu vào đây..."></textarea>
-  <div class="color-row"><label for="ballColor">🎨 Màu quả cầu:</label><input type="color" id="ballColor" value="#f5a8c4"></div>
-  <button id="addBtn">➕ Thêm quả cầu mới</button>
-  <button id="updateBtn" class="secondary" disabled>✏️ Cập nhật quả cầu đang chọn</button>
-  <button id="deleteBtn" class="danger" disabled>🗑 Xóa quả cầu đang chọn</button>
-  <hr style="border:0;border-top:1px solid #f1d7df;margin:20px 0">
-  <h3>💌 Danh sách lời chúc</h3><div id="wishList"></div>
-  <hr style="border:0;border-top:1px solid #f1d7df;margin:20px 0">
-  <h3>🎁 Xuất bản thiệp và tạo QR</h3>
-  <button id="publishBtn">✨ Tạo đường link thiệp</button>
-  <input id="shareLink" readonly placeholder="Đường link thiệp sẽ xuất hiện ở đây">
-  <button id="copyBtn" class="secondary" disabled>📋 Sao chép đường link</button>
-  <div id="qr"></div>
-  <p class="hint">Quét mã QR để xem thiệp trong chế độ người nhận. Người nhận không có các công cụ chỉnh sửa.</p>
-  <p id="status"></p>
-</div>
-<div id="letterOverlay">
-  <div class="letter">
-    <div class="envelope">💌</div><h2>Một lá thư dành cho bạn</h2><p id="letterText"></p>
-    <div style="font-size:25px;margin:15px">🎄 💗 ✨</div><button id="closeLetter">Đóng lá thư ♡</button>
-  </div>
-</div>
-<footer>Made with love ♡ Merry Christmas!</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 
-const params = new URLSearchParams(location.search);
-const isEditor = params.get("mode") === "edit";
-const editorPanel = document.getElementById("editorPanel");
-const viewerPanel = document.getElementById("viewerPanel");
-if (isEditor) { editorPanel.classList.remove("hidden"); viewerPanel.classList.add("hidden"); }
-else { editorPanel.classList.add("hidden"); viewerPanel.classList.remove("hidden"); }
+    <!-- Vùng hiển thị 3D -->
+    <div id="canvas-container"></div>
 
-const sampleWishes = [
-  {text:"Chúc bạn một mùa Noel an lành và hạnh phúc! ❤️",color:"#f5a8c4"},
-  {text:"Merry Christmas! Chúc bạn luôn vui vẻ! 🎄",color:"#a9d9c0"},
-  {text:"Mong mọi điều tốt đẹp sẽ đến với bạn ✨",color:"#f6d58b"}
-];
-let wishes = [];
-function decodeCard() {
-  try {
-    const hash = location.hash;
-    if (!hash.startsWith("#card=")) return null;
-    const data = JSON.parse(decodeURIComponent(hash.slice(6)));
-    if (!Array.isArray(data)) return null;
-    return data.filter(w => w && typeof w.text === "string" && typeof w.color === "string").slice(0,30);
-  } catch { return null; }
-}
-if (isEditor) {
-  try { const saved = JSON.parse(localStorage.getItem("myChristmasWishes")); wishes = Array.isArray(saved) ? saved : sampleWishes; }
-  catch { wishes = sampleWishes; }
-} else { wishes = decodeCard() || sampleWishes; }
-function saveLocal() { localStorage.setItem("myChristmasWishes", JSON.stringify(wishes)); }
+    <!-- Giao diện Overlay (HUD) -->
+    <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 sm:p-6 md:p-8">
+        
+        <!-- Header: Tiêu đề Merry Christmas pastel + Các nút điều khiển -->
+        <div class="flex flex-col sm:flex-row justify-between items-start gap-3">
+            <div class="relative pt-1 pl-1 select-none">
+                <h1 class="font-handwriting text-4xl sm:text-5xl md:text-6xl title-pastel tracking-wide leading-tight pb-1">
+                    Merry Christmas
+                </h1>
+                <p id="header-subtitle" class="font-handwriting text-base sm:text-xl subtitle-pastel pl-1">
+                    May your days be merry &amp; bright
+                </p>
+                <div class="h-0.5 w-48 sm:w-64 bg-gradient-to-r from-pink-400/70 via-pink-300/40 to-transparent mt-1.5 rounded-full"></div>
+            </div>
 
-const container = document.getElementById("scene");
-const scene = new THREE.Scene();
-scene.background = new THREE.Color("#dceaf5");
-const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-camera.position.set(7,5,11);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(container.clientWidth,container.clientHeight);
-container.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x779a89,2));
-const light = new THREE.DirectionalLight(0xffffff,3); light.position.set(5,8,5); scene.add(light);
-const controls = new OrbitControls(camera,renderer.domElement);
-controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
-controls.minDistance = 6; controls.maxDistance = 17; controls.maxPolarAngle = Math.PI * 0.85;
+            <!-- Thanh công cụ góc trên bên phải -->
+            <div id="creator-toolbar" class="pointer-events-auto flex flex-wrap items-center gap-2 self-end sm:self-start">
+                <button id="btn-toggle-rotate" class="glass-btn active px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Bật/Tắt tự xoay cây thông">
+                    <span id="rotate-icon" class="inline-block">✨</span>
+                    <span id="rotate-text">Đang xoay</span>
+                </button>
 
-const tree = new THREE.Group(); scene.add(tree);
-function createLayer(radius,height,y) {
-  const mesh = new THREE.Mesh(new THREE.ConeGeometry(radius,height,40),new THREE.MeshStandardMaterial({color:"#388b68",roughness:.85}));
-  mesh.position.y = y; tree.add(mesh);
-}
-createLayer(2.1,2.6,.2); createLayer(1.65,2.3,1.65); createLayer(1.15,2,2.95);
-const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,1.5,20),new THREE.MeshStandardMaterial({color:"#a66b49"}));
-trunk.position.y = -1.3; tree.add(trunk);
-const star = new THREE.Mesh(new THREE.OctahedronGeometry(.5),new THREE.MeshStandardMaterial({color:"#ffe08a",emissive:"#f7c65e",emissiveIntensity:.7}));
-star.position.y = 4.05; tree.add(star);
-const ornaments = [];
-const ornamentGeometry = new THREE.SphereGeometry(.23,24,24);
-function positionFor(index) {
-  const y = .1 + (index % 9) * .42; const angle = index * 2.4; const radius = 2.0 - y * .33;
-  return new THREE.Vector3(Math.cos(angle)*radius,y,Math.sin(angle)*radius);
-}
-function renderWishes() {
-  ornaments.forEach(o => { tree.remove(o.mesh); o.mesh.material.dispose(); o.mesh.children.forEach(child => child.material.dispose()); });
-  ornaments.length = 0;
-  wishes.forEach((wish,index) => {
-    const material = new THREE.MeshStandardMaterial({color:wish.color,roughness:.2,metalness:.1,emissive:wish.color,emissiveIntensity:.12});
-    const ball = new THREE.Mesh(ornamentGeometry,material); ball.position.copy(positionFor(index)); ball.userData.wishIndex = index;
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.12,12),new THREE.MeshStandardMaterial({color:"#e7c47a"}));
-    cap.position.y = .25; ball.add(cap); tree.add(ball); ornaments.push({mesh:ball,index});
-  });
-}
-renderWishes();
+                <button id="btn-open-customize" class="glass-btn px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>🎀</span>
+                    <span>Gắn lời chúc</span>
+                </button>
 
-const snowCount = 350; const snowPositions = [];
-for(let i=0;i<snowCount;i++) snowPositions.push((Math.random()-.5)*15,Math.random()*10,(Math.random()-.5)*15);
-const snowGeometry = new THREE.BufferGeometry(); snowGeometry.setAttribute("position",new THREE.Float32BufferAttribute(snowPositions,3));
-const snow = new THREE.Points(snowGeometry,new THREE.PointsMaterial({color:"#ffffff",size:.07,transparent:true,opacity:.85})); scene.add(snow);
+                <button id="btn-open-qr" class="glass-btn px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>📱</span>
+                    <span>Tạo mã QR</span>
+                </button>
+            </div>
+        </div>
 
-const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2(); let selectedIndex = -1;
-function openLetter(index) {
-  const wish = wishes[index]; if (!wish) return;
-  controls.autoRotate = false; document.getElementById("letterText").textContent = wish.text;
-  document.getElementById("letterOverlay").style.display = "flex";
-}
-function selectBall(event) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX-rect.left)/rect.width)*2-1; pointer.y = -((event.clientY-rect.top)/rect.height)*2+1;
-  raycaster.setFromCamera(pointer,camera);
-  const hits = raycaster.intersectObjects(ornaments.map(o=>o.mesh),false);
-  if (!hits.length) return;
-  const index = hits[0].object.userData.wishIndex; selectedIndex = index;
-  if (isEditor) {
-    document.getElementById("wishInput").value = wishes[index].text;
-    document.getElementById("ballColor").value = wishes[index].color;
-    document.getElementById("updateBtn").disabled = false; document.getElementById("deleteBtn").disabled = false;
-    document.getElementById("editModeText").textContent = "Đang chọn quả cầu số " + (index+1);
-  } else openLetter(index);
-}
-let pointerStart = null;
-renderer.domElement.addEventListener("pointerdown",e=>{ pointerStart = {x:e.clientX,y:e.clientY}; });
-renderer.domElement.addEventListener("pointerup",e=>{
-  if (!pointerStart) return;
-  const dx = e.clientX-pointerStart.x; const dy = e.clientY-pointerStart.y;
-  if (Math.hypot(dx,dy)<8) selectBall(e);
-  pointerStart = null;
-});
+        <!-- Footer: Dòng gợi ý chạm quả châu pastel -->
+        <div class="flex flex-col items-center gap-1.5 mb-1 sm:mb-2">
+            <div id="hint-pill" class="pointer-events-auto cursor-pointer animate-float px-5 py-2.5 rounded-full bg-white/80 backdrop-blur-md border border-pink-200 text-[#9e3f63] text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 hover:bg-pink-50 transition-colors">
+                <span>🌸</span>
+                <span>Chạm vào quả châu trên cây để mở lời chúc</span>
+                <span>🌸</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-[#8f4965] font-semibold bg-white/45 px-3 py-0.5 rounded-full backdrop-blur-xs">
+                Vuốt/kéo để xoay 360° • Chụm/cuộn để phóng to thu nhỏ
+            </p>
+        </div>
+    </div>
 
-document.getElementById("closeLetter").onclick = ()=>{
-  document.getElementById("letterOverlay").style.display = "none"; controls.autoRotate = true;
-};
-function updateList() {
-  const list = document.getElementById("wishList"); list.innerHTML = "";
-  wishes.forEach((w,i)=>{
-    const item = document.createElement("button"); item.className = "secondary"; item.textContent = "💌 " + (i+1) + ". " + w.text;
-    item.onclick = ()=>{
-      selectedIndex = i; document.getElementById("wishInput").value = w.text; document.getElementById("ballColor").value = w.color;
-      document.getElementById("updateBtn").disabled = false; document.getElementById("deleteBtn").disabled = false;
-    };
-    list.appendChild(item);
-  });
-}
-if(isEditor) updateList();
-document.getElementById("addBtn").onclick = ()=>{
-  if(!isEditor) return;
-  const text = document.getElementById("wishInput").value.trim();
-  if(!text) { alert("Cậu hãy viết lời chúc trước nhé!"); return; }
-  if(wishes.length>=30) { alert("Thiệp hiện hỗ trợ tối đa 30 quả cầu."); return; }
-  wishes.push({text,color:document.getElementById("ballColor").value}); saveLocal(); renderWishes(); updateList();
-  document.getElementById("wishInput").value = ""; selectedIndex = -1;
-  document.getElementById("updateBtn").disabled = true; document.getElementById("deleteBtn").disabled = true;
-};
-document.getElementById("updateBtn").onclick = ()=>{
-  if(!isEditor || selectedIndex<0) return;
-  const text = document.getElementById("wishInput").value.trim();
-  if(!text) { alert("Lời chúc không được để trống!"); return; }
-  wishes[selectedIndex] = {text,color:document.getElementById("ballColor").value}; saveLocal(); renderWishes(); updateList();
-};
-document.getElementById("deleteBtn").onclick = ()=>{
-  if(!isEditor || selectedIndex<0) return;
-  wishes.splice(selectedIndex,1); selectedIndex = -1; saveLocal(); renderWishes(); updateList();
-  document.getElementById("wishInput").value = ""; document.getElementById("updateBtn").disabled = true; document.getElementById("deleteBtn").disabled = true;
-};
-document.getElementById("publishBtn").onclick = ()=>{
-  if(!isEditor) return;
-  const data = encodeURIComponent(JSON.stringify(wishes));
-  const link = location.origin + location.pathname + "#card=" + data;
-  document.getElementById("shareLink").value = link;
-  const qr = document.getElementById("qr"); qr.innerHTML = "";
-  if(typeof QRCode === "undefined") { alert("Không tải được thư viện QR. Hãy kiểm tra Internet."); return; }
-  try {
-    new QRCode(qr,{text:link,width:200,height:200,correctLevel:QRCode.CorrectLevel.L});
-    document.getElementById("copyBtn").disabled = false;
-    document.getElementById("status").textContent = "Đã tạo thiệp! Cậu có thể quét thử QR ở chế độ người nhận.";
-  } catch(error) { alert("Không tạo được QR. Có thể dữ liệu thiệp quá dài."); }
-};
-document.getElementById("copyBtn").onclick = async ()=>{
-  const input = document.getElementById("shareLink");
-  try { await navigator.clipboard.writeText(input.value); document.getElementById("status").textContent = "Đã sao chép đường link!"; }
-  catch { input.select(); document.execCommand("copy"); document.getElementById("status").textContent = "Đã sao chép đường link!"; }
-};
-function animate() {
-  requestAnimationFrame(animate); controls.update(); star.rotation.y += .012;
-  const pos = snow.geometry.attributes.position;
-  for(let i=0;i<pos.count;i++) { let y = pos.getY(i)-.018; if(y < -2) y = 9; pos.setY(i,y); }
-  pos.needsUpdate = true; renderer.render(scene,camera);
-}
-animate();
-window.addEventListener("resize",()=>{
-  camera.aspect = container.clientWidth/container.clientHeight; camera.updateProjectionMatrix();
-  renderer.setSize(container.clientWidth,container.clientHeight);
-});
-</script>
+    <!-- MODAL 1: HIỂN THỊ LỜI CHÚC KHI CHẠM VÀO QUẢ CHÂU -->
+    <div id="modal-wish-view" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm">
+        <div class="glass-panel modal-pop w-full max-w-md rounded-3xl p-6 relative text-center overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-pink-200/50 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-purple-200/40 rounded-full blur-2xl pointer-events-none"></div>
+
+            <button id="close-wish-view" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-pink-100/80 hover:bg-pink-200 text-pink-700 font-bold flex items-center justify-center transition-colors">
+                ✕
+            </button>
+
+            <div id="wish-badge-color" class="w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center text-2xl shadow-md border-4 border-white">
+                🎀
+            </div>
+
+            <span class="inline-block px-3.5 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold tracking-wide mb-2">
+                ✨ Lời Chúc Giáng Sinh ✨
+            </span>
+
+            <h3 id="wish-view-sender" class="text-lg font-bold text-[#7c324f] mb-1">
+                Từ: Ông Già Noel
+            </h3>
+            <p id="wish-view-recipient" class="text-xs font-semibold text-pink-500 mb-3 hidden">
+                Gửi đến: Bạn thân yêu
+            </p>
+
+            <div class="bg-gradient-to-br from-[#fff5f8] to-[#fdf4ff] border border-pink-200/90 rounded-2xl p-4 sm:p-5 mb-5 shadow-inner">
+                <p id="wish-view-message" class="text-[#5e3446] text-base sm:text-lg font-semibold leading-relaxed whitespace-pre-line">
+                    Chúc bạn một mùa Giáng sinh an lành, ấm áp!
+                </p>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button id="btn-next-wish" class="px-5 py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold text-sm transition-colors">
+                    Quả châu tiếp ➔
+                </button>
+                <button id="btn-done-wish" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-[#f48fb1] to-[#e57399] hover:from-[#ec7fa9] hover:to-[#d86088] text-white font-bold text-sm shadow-md transition-all">
+                    Đóng thiệp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TÙY CHỈNH & GẮN LỜI CHÚC LÊN CÂY THÔNG -->
+    <div id="modal-customize" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm">
+        <div class="glass-panel modal-pop w-full max-w-lg rounded-3xl p-5 sm:p-6 relative max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-pink-100">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🎀</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-[#7c324f]">Trang Trí Lời Chúc Giáng Sinh</h2>
+                </div>
+                <button id="close-customize" class="w-9 h-9 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold flex items-center justify-center transition-colors">
+                    ✕
+                </button>
+            </div>
+
+            <div class="overflow-y-auto pr-1 mt-4 space-y-4 flex-1">
+                <!-- Form thêm / sửa lời chúc -->
+                <form id="form-add-wish" class="bg-[#fff5f8] p-4 rounded-2xl border border-pink-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 id="form-title" class="text-sm font-bold text-[#b83b68] flex items-center gap-1.5">
+                            <span>✨</span> Treo quả châu lời chúc mới
+                        </h3>
+                        <button type="button" id="btn-cancel-edit" class="hidden text-xs font-bold text-slate-500 hover:text-pink-600">
+                            Hủy sửa
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-[#7c324f] mb-1">Người gửi</label>
+                            <input type="text" id="input-sender" maxlength="30" placeholder="VD: Tớ nè, Bé Mây..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-pink-200 text-sm text-slate-700 focus:outline-none focus:border-pink-400" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#7c324f] mb-1">Người nhận (tùy chọn)</label>
+                            <input type="text" id="input-recipient" maxlength="30" placeholder="VD: Cậu bạn thân..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-pink-200 text-sm text-slate-700 focus:outline-none focus:border-pink-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-[#7c324f] mb-1.5">Màu quả châu lời chúc</label>
+                        <div id="color-picker-group" class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-color="#f48fb1" data-name="Hồng Pastel" class="color-opt px-3 py-1.5 rounded-full bg-[#f48fb1] text-white text-xs font-bold ring-2 ring-offset-2 ring-pink-400 shadow-sm transition-transform scale-105">Hồng Pastel</button>
+                            <button type="button" data-color="#ce93d8" data-name="Tím Oải Hương" class="color-opt px-3 py-1.5 rounded-full bg-[#ce93d8] text-white text-xs font-bold shadow-sm transition-transform">Tím Oải Hương</button>
+                            <button type="button" data-color="#a7d7c5" data-name="Xanh Bạc Hà" class="color-opt px-3 py-1.5 rounded-full bg-[#a7d7c5] text-slate-800 text-xs font-bold shadow-sm transition-transform">Xanh Bạc Hà</button>
+                            <button type="button" data-color="#f3d08a" data-name="Vàng Champagne" class="color-opt px-3 py-1.5 rounded-full bg-[#f3d08a] text-slate-800 text-xs font-bold shadow-sm transition-transform">Vàng Kim</button>
+                            <button type="button" data-color="#fff0e5" data-name="Trắng Ngọc Trai" class="color-opt px-3 py-1.5 rounded-full bg-[#fff0e5] text-slate-800 border border-pink-200 text-xs font-bold shadow-sm transition-transform">Ngọc Trai</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-[#7c324f] mb-1">Nội dung lời chúc</label>
+                        <textarea id="input-message" rows="2" maxlength="180" placeholder="Nhập lời chúc Giáng sinh ấm áp..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-pink-200 text-sm text-slate-700 focus:outline-none focus:border-pink-400 resize-none" required></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-submit-wish" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#f48fb1] to-[#e57399] hover:from-[#ec7fa9] hover:to-[#d86088] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
+                        <span>🎄</span> Gắn quả châu lên cây
+                    </button>
+                </form>
+
+                <!-- Danh sách các quả châu đang có trên cây -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-[#7c324f]">
+                            Quả châu đang treo (<span id="wish-count">0</span>/16)
+                        </h3>
+                        <button type="button" id="btn-reset-wishes" class="text-xs font-bold text-pink-600 hover:underline">
+                            Khôi phục mặc định
+                        </button>
+                    </div>
+                    <div id="wish-list-container" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: TẠO MÃ QR CHIA SẺ -->
+    <div id="modal-qr" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-pink-950/30 backdrop-blur-sm">
+        <div class="glass-panel modal-pop w-full max-w-sm rounded-3xl p-6 relative text-center">
+            <button id="close-qr" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold flex items-center justify-center transition-colors">
+                ✕
+            </button>
+
+            <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-2xl">
+                📱
+            </div>
+            <h2 class="text-xl font-bold text-[#7c324f]">Mã QR Thiệp Giáng Sinh</h2>
+            <p class="text-xs text-[#8f4965] mt-1 mb-4">
+                Quét mã QR để mở lại cây thông lung linh kèm toàn bộ lời chúc bạn đã gắn!
+            </p>
+
+            <div class="bg-gradient-to-br from-[#fff5f8] to-white p-4 rounded-2xl border-2 border-dashed border-pink-300 inline-flex items-center justify-center shadow-inner mb-3">
+                <div id="qrcode-canvas" class="p-4 bg-white rounded-xl"></div>
+            </div>
+
+            <div id="qr-density-hint" class="text-[11px] font-semibold text-pink-600 mb-2"></div>
+
+            <div id="qr-local-warning" class="hidden text-left bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3 text-xs text-amber-800 space-y-2">
+                <p class="font-bold">⚠️ Bạn đang mở file cục bộ hoặc khung xem trước:</p>
+                <p>Điện thoại cần một đường link web công khai (VD: Vercel, Netlify, GitHub Pages) mới mở được khi quét QR. Hãy dán link trang web của bạn vào ô dưới để cập nhật mã QR chuẩn nhé:</p>
+                <div class="flex gap-1.5">
+                    <input type="url" id="input-base-url" placeholder="https://thiep-noel-cua-to.vercel.app" class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-xs text-slate-700 focus:outline-none">
+                    <button type="button" id="btn-apply-base-url" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shrink-0">Cập nhật</button>
+                </div>
+            </div>
+
+            <div id="qr-status-msg" class="text-xs font-bold text-emerald-600 min-h-[1rem] mb-3"></div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="btn-download-qr" class="py-2.5 px-3 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors">
+                    <span>⬇️</span> Tải ảnh QR
+                </button>
+                <button id="btn-copy-link" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#f48fb1] to-[#e57399] hover:from-[#ec7fa9] hover:to-[#d86088] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition-all">
+                    <span>🔗</span> Sao chép link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo Toast nhỏ gọn thay cho alert() -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+        <div class="px-5 py-2.5 rounded-full bg-white/95 text-[#8f395b] text-xs sm:text-sm font-bold shadow-xl border border-pink-300 flex items-center gap-2">
+            <span>🎀</span>
+            <span id="toast-text">Đã gắn lời chúc lên cây!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU LỜI CHÚC MẶC ĐỊNH & MÃ HÓA URL CHO MÃ QR
+         */
+        const DEFAULT_WISHES = [
+            {
+                id: 1,
+                sender: "Ông Già Noel 🎅",
+                recipient: "Bạn thân yêu",
+                message: "Chúc cậu một mùa Giáng sinh thật dịu dàng, ấm áp và tràn ngập tiếng cười bên những người thương yêu nhất!",
+                color: "#f48fb1"
+            },
+            {
+                id: 2,
+                sender: "Ngôi Sao Vàng ⭐",
+                recipient: "Người đặc biệt",
+                message: "May your days be merry & bright! Mong mọi điều ước nhỏ bé của cậu trong đêm Noel đều hóa thành sự thật.",
+                color: "#f3d08a"
+            },
+            {
+                id: 3,
+                sender: "Bông Tuyết Bạc Hà ❄️",
+                recipient: "Gia đình & Bạn bè",
+                message: "Giáng sinh an lành! Chúc chúng ta luôn bình an, khỏe mạnh và có thật nhiều kỷ niệm ngọt ngào bên nhau.",
+                color: "#a7d7c5"
+            },
+            {
+                id: 4,
+                sender: "Nơ Hồng Xinh 🎀",
+                recipient: "Cậu",
+                message: "Dù ngoài trời tuyết rơi se lạnh, mong trái tim cậu lúc nào cũng ấm áp như ánh đèn vàng bên khung cửa sổ đêm Giáng sinh.",
+                color: "#ce93d8"
+            },
+            {
+                id: 5,
+                sender: "Quả Châu Ngọc Trai ✨",
+                recipient: "Mọi người",
+                message: "Gửi tặng cậu một bầu trời bình yên, thật nhiều niềm vui và may mắn cho năm mới sắp gõ cửa!",
+                color: "#fff0e5"
+            }
+        ];
+
+        // Mã hóa danh sách lời chúc thành chuỗi gọn gàng trên URL
+        function getBaseShareUrl() {
+            const customInput = document.getElementById('input-base-url');
+            const customVal = customInput ? customInput.value.trim() : "";
+            if (customVal && /^https?:\/\//i.test(customVal)) {
+                return customVal;
+            }
+            return window.location.href;
+        }
+
+        function isLocalOrPreviewEnv() {
+            const href = window.location.href;
+            return href.startsWith('file:') || href.startsWith('blob:') || href.startsWith('about:') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        }
+
+        // Từ điển rút gọn các cụm từ Giáng sinh tiếng Việt phổ biến để nén dữ liệu sâu hơn 40%
+        const VN_DICT = [
+            ["Giáng sinh", "~0"], ["Chúc ", "~1"], ["chúc ", "~2"], ["bạn ", "~3"],
+            ["cậu ", "~4"], ["luôn ", "~5"], ["an lành", "~6"], ["ấm áp", "~7"],
+            ["hạnh phúc", "~8"], ["vui vẻ", "~9"], ["may mắn", "~a"], ["bình an", "~b"],
+            ["tràn ngập", "~c"], ["yêu thương", "~d"], ["năm mới", "~e"], ["mùa ", "~f"],
+            ["những ", "~g"], ["người ", "~h"], ["thật nhiều ", "~i"], ["niềm vui", "~j"]
+        ];
+
+        function compressTextDict(str) {
+            let out = str;
+            VN_DICT.forEach(([word, code]) => { out = out.split(word).join(code); });
+            return out;
+        }
+
+        function decompressTextDict(str) {
+            let out = str;
+            VN_DICT.forEach(([word, code]) => { out = out.split(code).join(word); });
+            return out;
+        }
+
+        function encodeWishesToUrl(wishArray) {
+            try {
+                const url = new URL(getBaseShareUrl());
+                // Xóa tham số cũ nếu có để tránh trùng lặp làm dài link
+                url.searchParams.delete('w');
+                url.searchParams.delete('z');
+                // Nếu lời chúc giống hệt mặc định thì vẫn gắn cờ chế độ người nhận để ẩn thanh công cụ khi quét QR
+                const isDefault = JSON.stringify(wishArray.map(w => [w.sender, w.recipient || "", w.message, w.color])) ===
+                                  JSON.stringify(DEFAULT_WISHES.map(w => [w.sender, w.recipient || "", w.message, w.color]));
+                if (isDefault) {
+                    url.searchParams.set('v', '1');
+                    return url.toString();
+                }
+
+                // Rút gọn mã màu thành chỉ số 0..4 và nén từ điển tiếng Việt để tiết kiệm tối đa ký tự
+                const palette = ["#f48fb1", "#ce93d8", "#a7d7c5", "#f3d08a", "#fff0e5"];
+                const compactStr = wishArray.map(w => {
+                    const cIdx = palette.findIndex(c => c.toLowerCase() === (w.color || "").toLowerCase());
+                    const colVal = cIdx >= 0 ? cIdx : (w.color || "#f48fb1");
+                    return [
+                        compressTextDict(w.sender),
+                        compressTextDict(w.recipient || ""),
+                        compressTextDict(w.message),
+                        colVal
+                    ].join("\x1f");
+                }).join("\x1e");
+
+                // Nén chuỗi bằng LZString sang chuẩn an toàn cho URL
+                if (typeof LZString !== 'undefined') {
+                    const compressed = LZString.compressToEncodedURIComponent(compactStr);
+                    url.searchParams.set('z', compressed);
+                    return url.toString();
+                }
+
+                // Dự phòng nếu chưa tải được LZString
+                const bytes = new TextEncoder().encode(compactStr);
+                let binString = "";
+                bytes.forEach(b => binString += String.fromCharCode(b));
+                const base64 = btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                url.searchParams.set('w', base64);
+                return url.toString();
+            } catch (e) {
+                return getBaseShareUrl();
+            }
+        }
+
+        // Giải mã lời chúc khi mở từ link hoặc quét mã QR
+        function decodeWishesFromUrl() {
+            const palette = ["#f48fb1", "#ce93d8", "#a7d7c5", "#f3d08a", "#fff0e5"];
+            const resolveColor = (c) => {
+                if (typeof c === 'number' || /^[0-4]$/.test(String(c))) {
+                    return palette[Number(c)] || "#f48fb1";
+                }
+                return c || "#f48fb1";
+            };
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+
+                // 1. Đọc định dạng nén siêu gọn mới (?z=...)
+                const zEncoded = params.get('z');
+                if (zEncoded && typeof LZString !== 'undefined') {
+                    const decompressed = LZString.decompressFromEncodedURIComponent(zEncoded);
+                    if (decompressed) {
+                        const rows = decompressed.split("\x1e").filter(Boolean);
+                        if (rows.length > 0) {
+                            return rows.map((row, idx) => {
+                                const parts = row.split("\x1f");
+                                return {
+                                    id: Date.now() + idx,
+                                    sender: decompressTextDict(parts[0] || "Người bí ẩn"),
+                                    recipient: decompressTextDict(parts[1] || ""),
+                                    message: decompressTextDict(parts[2] || "Chúc Giáng sinh an lành!"),
+                                    color: resolveColor(parts[3])
+                                };
+                            });
+                        }
+                    }
+                }
+
+                // 2. Tương thích ngược với định dạng cũ (?w=...)
+                const encoded = params.get('w');
+                if (!encoded) return null;
+                let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+                while (base64.length % 4) base64 += '=';
+                const binString = atob(base64);
+                const bytes = new Uint8Array(binString.length);
+                for (let i = 0; i < binString.length; i++) bytes[i] = binString.charCodeAt(i);
+                const decodedStr = new TextDecoder().decode(bytes);
+
+                if (decodedStr.includes("\x1f")) {
+                    const rows = decodedStr.split("\x1e").filter(Boolean);
+                    return rows.map((row, idx) => {
+                        const parts = row.split("\x1f");
+                        return {
+                            id: Date.now() + idx,
+                            sender: parts[0] || "Người bí ẩn",
+                            recipient: parts[1] || "",
+                            message: parts[2] || "Chúc Giáng sinh an lành!",
+                            color: resolveColor(parts[3])
+                        };
+                    });
+                }
+
+                const parsed = JSON.parse(decodedStr);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    return parsed.map((item, idx) => ({
+                        id: Date.now() + idx,
+                        sender: item[0] || "Người bí ẩn",
+                        recipient: item[1] || "",
+                        message: item[2] || "Chúc Giáng sinh an lành!",
+                        color: resolveColor(item[3])
+                    }));
+                }
+            } catch (e) {
+                console.warn("Không đọc được dữ liệu từ URL:", e);
+            }
+            return null;
+        }
+
+        // Trạng thái ứng dụng
+        const urlParams = new URLSearchParams(window.location.search);
+        // Nếu link có chứa dữ liệu lời chúc (?z=..., ?w=...) hoặc cờ người nhận (?v=1) thì ẩn thanh công cụ chỉnh sửa
+        const isViewerMode = urlParams.has('z') || urlParams.has('w') || urlParams.has('v');
+        let wishes = decodeWishesFromUrl() || JSON.parse(JSON.stringify(DEFAULT_WISHES));
+        let autoRotate = true;
+        let selectedColor = "#f48fb1";
+        let editingWishIndex = null;
+        let currentViewingIndex = 0;
+
+        /**
+         * KHỞI TẠO CẢNH 3D THREE.JS (BỐI CẢNH HỒNG PASTEL MỀM MẠI)
+         */
+        let scene, camera, renderer, controls, clock;
+        let treeGroup, starMesh, starHaloSprite;
+        let ornamentMeshes = [];
+        let fairyLightMeshes = [];
+        let snowSystem, snowData = [];
+        let ambientBokehSprites = [];
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            clock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+            scene.background = createPastelSkyTexture();
+            scene.fog = new THREE.FogExp2('#f5bbd0', 0.0055);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+            camera.position.set(0, 4.4, 13.8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.02;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI / 2 - 0.03;
+            controls.minPolarAngle = 0.18;
+            controls.minDistance = 6.0;
+            controls.maxDistance = 22;
+            controls.target.set(0, 3.35, 0);
+            controls.update();
+
+            // Hệ thống ánh sáng ấm áp, tương phản rõ nét để làm nổi bật chủ thể
+            const hemiLight = new THREE.HemisphereLight('#fff6fa', '#d99cb8', 1.05);
+            hemiLight.position.set(0, 20, 0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight('#fff2e2', 1.45);
+            dirLight.position.set(7, 14, 9);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 38;
+            const d = 12;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            const backRimLight = new THREE.DirectionalLight('#ffbed8', 0.72);
+            backRimLight.position.set(-8, 8, -10);
+            scene.add(backRimLight);
+
+            const treeWarmGlow = new THREE.PointLight('#ffd269', 1.15, 14);
+            treeWarmGlow.position.set(0, 3.4, 1.8);
+            scene.add(treeWarmGlow);
+
+            // Dựng các thành phần trong cảnh
+            buildPastelSnowEnvironment();
+            buildLushPastelChristmasTree();
+            rebuildOrnamentsOnTree();
+            buildGiftBoxesUnderTree();
+            buildPastelSnowParticles();
+            setupInteractionEvents();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Tạo nền trời gradient hồng dâu pastel đậm đà, tôn nổi cây thông và ngôi làng
+        function createPastelSkyTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 512);
+            grad.addColorStop(0.0, '#e38ab0');
+            grad.addColorStop(0.45, '#f4aec9');
+            grad.addColorStop(0.8, '#fbd0e0');
+            grad.addColorStop(1.0, '#ffeef5');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 32, 512);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Tạo vân gỗ cho thân cây thông
+        function createWoodBarkTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#8c583a';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#6e4229';
+            for (let i = 0; i < 40; i++) {
+                const x = (i * 19) % 128;
+                ctx.fillRect(x, 0, 3, 128);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        // Tạo họa tiết hoa tuyết cho hộp quà pastel
+        function createGiftBoxTexture(bgColor, patternColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = patternColor;
+            ctx.lineWidth = 2;
+            const pts = [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96]];
+            pts.forEach(([cx, cy]) => {
+                for (let a = 0; a < 6; a++) {
+                    const rad = (a * Math.PI) / 3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - Math.cos(rad) * 10, cy - Math.sin(rad) * 10);
+                    ctx.lineTo(cx + Math.cos(rad) * 10, cy + Math.sin(rad) * 10);
+                    ctx.stroke();
+                }
+            });
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Tạo họa tiết ánh sáng mềm cho hào quang & hạt tuyết
+        function createSoftGlowTexture(innerColor, outerColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+            grad.addColorStop(0, innerColor);
+            grad.addColorStop(0.45, outerColor);
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Tạo hình tinh thể bông tuyết 6 cánh
+        function createSnowflakeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(64, 64);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 6; i++) {
+                ctx.rotate(Math.PI / 3);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -48);
+                ctx.moveTo(0, -24);
+                ctx.lineTo(-12, -34);
+                ctx.moveTo(0, -24);
+                ctx.lineTo(12, -34);
+                ctx.moveTo(0, -36);
+                ctx.lineTo(-9, -44);
+                ctx.moveTo(0, -36);
+                ctx.lineTo(9, -44);
+                ctx.stroke();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * DỰNG BỐI CẢNH ĐỒI TUYẾT MỀM MẠI & NGÔI LÀNG NHÀ TUYẾT PHỦ DÀY XUNG QUANH
+         */
+        function buildPastelSnowEnvironment() {
+            const snowMat = new THREE.MeshStandardMaterial({
+                color: '#fff5fa',
+                roughness: 0.74,
+                metalness: 0.02
+            });
+            const softPinkSnowMat = new THREE.MeshStandardMaterial({
+                color: '#f7d7e6',
+                roughness: 0.76
+            });
+
+            // Mặt đất tuyết rộng lớn
+            const ground = new THREE.Mesh(new THREE.CircleGeometry(65, 64), snowMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Các gò tuyết thấp vừa phải ở phía xa, giữ vùng gốc cây phẳng để lộ rõ hộp quà và ngôi nhà
+            const mounds = [
+                { x: -6.8, z: 2.8, r: 3.2, sy: 0.16 },
+                { x: 7.0, z: 2.6, r: 3.4, sy: 0.16 },
+                { x: -9.5, z: -4.8, r: 4.8, sy: 0.24 },
+                { x: 9.8, z: -4.6, r: 5.0, sy: 0.24 },
+                { x: 0, z: -12.5, r: 6.5, sy: 0.28 }
+            ];
+            mounds.forEach((m, idx) => {
+                const hill = new THREE.Mesh(
+                    new THREE.SphereGeometry(m.r, 24, 16),
+                    idx % 2 === 0 ? snowMat : softPinkSnowMat
+                );
+                hill.scale.set(1.3, m.sy, 1.1);
+                hill.position.set(m.x, 0.02, m.z);
+                hill.receiveShadow = true;
+                scene.add(hill);
+            });
+
+            // Ngôi làng các ngôi nhà gỗ màu sắc đậm nét ấm áp xung quanh
+            const villageHouses = [
+                { x: 7.6, z: -6.4, ry: -0.48, scale: 1.08, wall: '#c97457', roof: '#a8523d', hasFence: true },
+                { x: -7.8, z: -6.2, ry: 0.52, scale: 1.05, wall: '#d17b6e', roof: '#ad535e', hasFence: true },
+                { x: -10.5, z: -1.2, ry: 1.08, scale: 0.94, wall: '#c4785e', roof: '#9e5440', hasFence: false },
+                { x: 10.4, z: -1.4, ry: -1.05, scale: 0.95, wall: '#b87a98', roof: '#8f5272', hasFence: false },
+                { x: -4.4, z: -10.4, ry: 0.22, scale: 0.92, wall: '#c97c5b', roof: '#a3563b', hasFence: false },
+                { x: 4.6, z: -10.2, ry: -0.24, scale: 0.94, wall: '#b5846e', roof: '#8f5e49', hasFence: false }
+            ];
+
+            villageHouses.forEach(cfg => {
+                const house = createSnowCoveredCottage(cfg);
+                house.position.set(cfg.x, 0.02, cfg.z);
+                house.rotation.y = cfg.ry;
+                house.scale.setScalar(cfg.scale);
+                scene.add(house);
+            });
+
+            // Các cây thông phủ tuyết trắng xung quanh làng
+            const bgTreeCoords = [
+                { x: -6.4, z: -6.8, s: 1.25 },
+                { x: -10.8, z: -5.4, s: 1.1 },
+                { x: -6.8, z: -10.2, s: 1.2 },
+                { x: 6.2, z: -10.0, s: 1.28 },
+                { x: 11.4, z: -5.8, s: 1.32 },
+                { x: -12.6, z: 2.2, s: 0.95 },
+                { x: 12.4, z: 2.4, s: 0.98 }
+            ];
+            bgTreeCoords.forEach(tc => {
+                const bt = createBackgroundSnowPine();
+                bt.position.set(tc.x, 0.1, tc.z);
+                bt.scale.setScalar(tc.s);
+                scene.add(bt);
+            });
+
+            // Bụi cây quả mọng phủ tuyết ở 2 góc tiền cảnh
+            createPastelBerryBush(-6.2, 4.4);
+            createPastelBerryBush(6.4, 4.5);
+        }
+
+        /**
+         * DỰNG CÂY THÔNG GIÁNG SINH 3D MỀM MẠI, BÔNG XỐP PHỦ TUYẾT TRẮNG MỊN & ĐỒ TRANG TRÍ PASTEL
+         */
+        function buildLushPastelChristmasTree() {
+            treeGroup = new THREE.Group();
+
+            // 1. Thân cây gỗ nâu đậm ấm áp
+            const barkTex = createWoodBarkTexture();
+            const trunkMat = new THREE.MeshStandardMaterial({
+                map: barkTex,
+                color: '#754429',
+                roughness: 0.85
+            });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 1.25, 24), trunkMat);
+            trunk.position.y = 0.62;
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            treeGroup.add(trunk);
+
+            // Lõi xanh thông đậm bên trong để tán cây kín và nổi bật đồ trang trí
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: '#284732',
+                roughness: 0.82
+            });
+            const innerCone = new THREE.Mesh(new THREE.ConeGeometry(1.75, 4.7, 24), coreMat);
+            innerCone.position.y = 3.45;
+            treeGroup.add(innerCone);
+
+            // 2. Các tầng tán lá xanh thông đậm đà bo tròn bông xốp kèm tuyết phủ
+            const sageGreens = ['#345c41', '#3f6b4d', '#4b7a59', '#2d5239'];
+            const foliageMats = sageGreens.map(c => new THREE.MeshStandardMaterial({
+                color: c,
+                roughness: 0.72
+            }));
+            const snowCapMat = new THREE.MeshStandardMaterial({
+                color: '#fff9fc',
+                roughness: 0.6
+            });
+
+            // Chóp đỉnh gọn gàng để không che khuất ngôi sao sáng trên đầu
+            const topCrown = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 16), foliageMats[1]);
+            topCrown.scale.set(0.9, 1.35, 0.9);
+            topCrown.position.y = 5.45;
+            treeGroup.add(topCrown);
+
+            const tierCount = 10;
+            for (let tIdx = 0; tIdx < tierCount; tIdx++) {
+                const u = tIdx / (tierCount - 1);
+                const y = 1.35 + u * 3.95;
+                const ringRadius = 1.82 * (1 - u * 0.8);
+                const puffCount = Math.max(8, Math.round(17 - u * 8));
+                const puffScale = 0.86 * (1 - u * 0.54);
+
+                for (let b = 0; b < puffCount; b++) {
+                    const angle = (b / puffCount) * Math.PI * 2 + (tIdx % 2) * (Math.PI / puffCount) + (b % 3) * 0.05;
+                    const branchHolder = new THREE.Group();
+                    branchHolder.position.set(
+                        Math.cos(angle) * (ringRadius * 0.7),
+                        y,
+                        Math.sin(angle) * (ringRadius * 0.7)
+                    );
+                    branchHolder.rotation.y = -angle + Math.PI / 2;
+                    branchHolder.rotation.x = 0.28 + (b % 2) * 0.06;
+
+                    const mat = foliageMats[(b + tIdx) % foliageMats.length];
+
+                    // Cụm lá chính bo tròn bông xốp
+                    const mainPuff = new THREE.Mesh(new THREE.SphereGeometry(0.54 * puffScale, 16, 14), mat);
+                    mainPuff.scale.set(1.16, 0.66, 1.38);
+                    mainPuff.position.set(0, 0, 0.32 * puffScale);
+                    mainPuff.castShadow = true;
+                    mainPuff.receiveShadow = true;
+                    branchHolder.add(mainPuff);
+
+                    // Hai cụm lá phụ ôm hai bên tạo độ bồng bềnh tự nhiên
+                    [-1, 1].forEach(side => {
+                        const sidePuff = new THREE.Mesh(new THREE.SphereGeometry(0.38 * puffScale, 14, 12), mat);
+                        sidePuff.scale.set(1.02, 0.62, 1.2);
+                        sidePuff.position.set(side * 0.31 * puffScale, -0.04 * puffScale, 0.22 * puffScale);
+                        branchHolder.add(sidePuff);
+                    });
+
+                    // Lớp tuyết mịn phủ trên mặt tán lá
+                    if ((b + tIdx) % 2 === 0 || tIdx % 3 === 1) {
+                        const snowPuff = new THREE.Mesh(new THREE.SphereGeometry(0.4 * puffScale, 14, 10), snowCapMat);
+                        snowPuff.scale.set(1.12, 0.34, 1.18);
+                        snowPuff.position.set(0, 0.21 * puffScale, 0.38 * puffScale);
+                        branchHolder.add(snowPuff);
+                    }
+
+                    treeGroup.add(branchHolder);
+                }
+            }
+
+            // 3. Dây đèn đom đóm vàng ấm nổi bật bên ngoài tán lá
+            const spiralPoints = [];
+            const spiralTurns = 4.6;
+            const totalSteps = 140;
+            for (let s = 0; s <= totalSteps; s++) {
+                const t = s / totalSteps;
+                const angle = t * Math.PI * 2 * spiralTurns;
+                const y = 1.35 + t * 4.15;
+                const r = 2.28 * (1 - t * 0.8) + 0.14;
+                spiralPoints.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+            }
+            const wireCurve = new THREE.CatmullRomCurve3(spiralPoints);
+            const wireGeo = new THREE.TubeGeometry(wireCurve, 150, 0.018, 6, false);
+            const wireMat = new THREE.MeshBasicMaterial({ color: '#f0c46c' });
+            treeGroup.add(new THREE.Mesh(wireGeo, wireMat));
+
+            fairyLightMeshes = [];
+            const bulbMatBase = new THREE.MeshStandardMaterial({
+                color: '#fff6c2',
+                emissive: '#ffbe3d',
+                emissiveIntensity: 1.75,
+                roughness: 0.2
+            });
+
+            const numBulbs = 76;
+            for (let i = 0; i < numBulbs; i++) {
+                const t = i / numBulbs;
+                const pt = wireCurve.getPointAt(t);
+                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), bulbMatBase.clone());
+                bulb.position.copy(pt);
+                bulb.userData.phase = i * 0.4;
+                treeGroup.add(bulb);
+                fairyLightMeshes.push(bulb);
+            }
+
+            // 4. Các chiếc nơ hồng satin 3D nổi bật rõ bên ngoài tán lá
+            const bowPositions = [
+                { t: 0.14, angle: 0.4 },
+                { t: 0.22, angle: 3.5 },
+                { t: 0.36, angle: 1.9 },
+                { t: 0.42, angle: 5.1 },
+                { t: 0.56, angle: 0.2 },
+                { t: 0.64, angle: 3.3 },
+                { t: 0.78, angle: 1.7 }
+            ];
+            bowPositions.forEach(bp => {
+                const bow = createPastelPinkBow();
+                const y = 1.4 + bp.t * 4.05;
+                const r = 2.28 * (1 - bp.t * 0.8) + 0.22;
+                bow.position.set(Math.cos(bp.angle) * r, y, Math.sin(bp.angle) * r);
+                bow.lookAt(0, y, 0);
+                bow.rotateY(Math.PI);
+                treeGroup.add(bow);
+            });
+
+            // 5. Quả thông nâu nhỏ & Sao vàng mini trang trí nổi bật bên ngoài
+            const pineconeMat = new THREE.MeshStandardMaterial({ color: '#7a4728', roughness: 0.75 });
+            const miniStarMat = new THREE.MeshStandardMaterial({
+                color: '#ffdf73',
+                emissive: '#f59e0b',
+                emissiveIntensity: 0.55,
+                roughness: 0.28
+            });
+
+            for (let i = 0; i < 16; i++) {
+                const t = 0.1 + (i / 16) * 0.76;
+                const angle = i * 2.1 + 0.7;
+                const y = 1.4 + t * 4.05;
+                const r = 2.26 * (1 - t * 0.8) + 0.18;
+
+                if (i % 2 === 0) {
+                    const cone = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), pineconeMat);
+                    cone.scale.set(0.85, 1.35, 0.85);
+                    cone.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                    treeGroup.add(cone);
+                } else {
+                    const mStar = create5PointStarMesh(0.15, 0.07, 0.05, miniStarMat);
+                    mStar.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                    mStar.lookAt(0, y, 0);
+                    treeGroup.add(mStar);
+                }
+            }
+
+            // 6. Ngôi sao vàng 5 cánh rực rỡ nổi bật trọn vẹn trên đỉnh cây + hào quang ấm áp
+            const topStarMat = new THREE.MeshStandardMaterial({
+                color: '#ffe066',
+                emissive: '#f59e0b',
+                emissiveIntensity: 0.9,
+                roughness: 0.22,
+                metalness: 0.25
+            });
+            starMesh = create5PointStarMesh(0.76, 0.36, 0.25, topStarMat);
+            starMesh.position.set(0, 6.28, 0);
+            treeGroup.add(starMesh);
+
+            const haloTex = createSoftGlowTexture('rgba(255, 244, 185, 0.98)', 'rgba(255, 208, 95, 0.42)');
+            starHaloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: haloTex,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }));
+            starHaloSprite.scale.set(3.4, 3.4, 1);
+            starHaloSprite.position.set(0, 6.28, 0);
+            treeGroup.add(starHaloSprite);
+
+            scene.add(treeGroup);
+        }
+
+        /**
+         * GẮN CÁC QUẢ CHÂU NGỌC TRAI PASTEL CHỨA LỜI CHÚC NỔI BẬT BÊN NGOÀI CÂY THÔNG
+         */
+        function rebuildOrnamentsOnTree() {
+            ornamentMeshes.forEach(m => {
+                if (m.parent) treeGroup.remove(m.parent);
+            });
+            ornamentMeshes = [];
+
+            const total = wishes.length;
+            wishes.forEach((wish, idx) => {
+                const u = total === 1 ? 0.45 : 0.14 + (idx / Math.max(total - 1, 1)) * 0.64;
+                const angle = idx * 2.39996 + 0.35;
+                const y = 1.45 + u * 3.92;
+                const r = 2.28 * (1 - u * 0.79) + 0.28;
+
+                const holder = new THREE.Group();
+                holder.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+
+                // Quả châu ngọc trai pastel bóng mượt
+                const baubleGeo = new THREE.SphereGeometry(0.35, 28, 28);
+                const baubleMat = new THREE.MeshPhysicalMaterial({
+                    color: wish.color,
+                    roughness: 0.2,
+                    metalness: 0.15,
+                    clearcoat: 0.92,
+                    clearcoatRoughness: 0.14,
+                    reflectivity: 0.88
+                });
+                const baubleMesh = new THREE.Mesh(baubleGeo, baubleMat);
+                baubleMesh.castShadow = true;
+                baubleMesh.userData = { wishIndex: idx };
+                holder.add(baubleMesh);
+                ornamentMeshes.push(baubleMesh);
+
+                // Chụp treo màu vàng champagne trên đỉnh quả châu
+                const capMat = new THREE.MeshStandardMaterial({
+                    color: '#f3d08a',
+                    metalness: 0.6,
+                    roughness: 0.25
+                });
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.11, 12), capMat);
+                cap.position.y = 0.36;
+                holder.add(cap);
+
+                const hook = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 16), capMat);
+                hook.position.y = 0.45;
+                holder.add(hook);
+
+                treeGroup.add(holder);
+            });
+        }
+
+        /**
+         * CÁC HỘP QUÀ PASTEL HỌA TIẾT BÔNG TUYẾT HIỆN RÕ DƯỚI GỐC CÂY
+         */
+        function buildGiftBoxesUnderTree() {
+            const giftSpecs = [
+                { x: -1.55, z: 1.55, w: 0.95, h: 0.85, d: 0.95, box: '#f075a5', pat: '#ffe4ef', rib: '#ffffff', ry: 0.25 },
+                { x: -0.85, z: 1.98, w: 0.78, h: 0.68, d: 0.78, box: '#7ec4b6', pat: '#e6f7f4', rib: '#f48fb1', ry: -0.18 },
+                { x: -2.15, z: 1.05, w: 0.68, h: 0.6, d: 0.68, box: '#f7b299', pat: '#ffffff', rib: '#d95d87', ry: 0.42 },
+                { x: 1.05, z: 1.88, w: 0.78, h: 0.68, d: 0.78, box: '#f5b895', pat: '#ffffff', rib: '#e57399', ry: 0.15 },
+                { x: 1.78, z: 1.48, w: 0.92, h: 0.86, d: 0.92, box: '#b685e0', pat: '#f3e6ff', rib: '#ffffff', ry: -0.28 }
+            ];
+
+            giftSpecs.forEach(g => {
+                const group = new THREE.Group();
+                group.position.set(g.x, 0.01, g.z);
+                group.rotation.y = g.ry;
+
+                const boxTex = createGiftBoxTexture(g.box, g.pat);
+                const boxMat = new THREE.MeshStandardMaterial({ map: boxTex, roughness: 0.55 });
+                const ribbonMat = new THREE.MeshStandardMaterial({ color: g.rib, roughness: 0.35 });
+
+                // Thân hộp
+                const box = new THREE.Mesh(new THREE.BoxGeometry(g.w, g.h, g.d), boxMat);
+                box.position.y = g.h / 2;
+                box.castShadow = true;
+                box.receiveShadow = true;
+                group.add(box);
+
+                // Nắp hộp hơi nhô nhẹ
+                const lid = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.06, 0.12, g.d + 0.06), boxMat);
+                lid.position.y = g.h + 0.04;
+                group.add(lid);
+
+                // Ruy băng chéo
+                const rib1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.07, g.h + 0.11, 0.12), ribbonMat);
+                rib1.position.y = g.h / 2 + 0.04;
+                group.add(rib1);
+
+                const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, g.h + 0.11, g.d + 0.07), ribbonMat);
+                rib2.position.y = g.h / 2 + 0.04;
+                group.add(rib2);
+
+                // Nơ ruy băng xinh trên đỉnh nắp hộp
+                [-1, 1].forEach(side => {
+                    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 16), ribbonMat);
+                    loop.position.set(side * 0.11, g.h + 0.15, 0);
+                    loop.rotation.y = Math.PI / 2;
+                    group.add(loop);
+                });
+
+                scene.add(group);
+            });
+        }
+
+        // Tạo ngôi nhà gỗ ấm áp với mái phủ tuyết nhưng để lộ rõ thân nhà, cửa sổ và hàng rào
+        function createSnowCoveredCottage(cfg) {
+            const cottage = new THREE.Group();
+            const wallMat = new THREE.MeshStandardMaterial({ color: cfg.wall, roughness: 0.7 });
+            const roofBaseMat = new THREE.MeshStandardMaterial({ color: cfg.roof, roughness: 0.7 });
+            const thickSnowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.58 });
+            const windowGlowMat = new THREE.MeshBasicMaterial({ color: '#ffe680' });
+
+            // Thân nhà cao ráo, rõ nét
+            const body = new THREE.Mesh(new THREE.BoxGeometry(3.1, 2.45, 2.7), wallMat);
+            body.position.y = 1.22;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            cottage.add(body);
+
+            // Viền tuyết mỏng gọn gàng dưới chân tường để không che khuất ngôi nhà
+            const snowTrimPositions = [
+                [-1.1, 0.16, 1.36, 0.85, 0.25],
+                [0.0, 0.18, 1.4, 1.0, 0.28],
+                [1.15, 0.16, 1.34, 0.8, 0.24],
+                [-1.56, 0.16, 0.0, 0.3, 0.95],
+                [1.56, 0.16, 0.0, 0.3, 0.95]
+            ];
+            snowTrimPositions.forEach(([sx, sy, sz, rx, rz]) => {
+                const drift = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), thickSnowMat);
+                drift.scale.set(rx, sy, rz);
+                drift.position.set(sx, sy * 0.55, sz);
+                cottage.add(drift);
+            });
+
+            // Mái nhà tam giác + lớp tuyết phủ trên mái
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 1.65, 4), roofBaseMat);
+            roof.position.y = 3.2;
+            roof.rotation.y = Math.PI / 4;
+            cottage.add(roof);
+
+            const heavyRoofSnow = new THREE.Mesh(new THREE.ConeGeometry(2.7, 1.62, 4), thickSnowMat);
+            heavyRoofSnow.position.y = 3.36;
+            heavyRoofSnow.rotation.y = Math.PI / 4;
+            cottage.add(heavyRoofSnow);
+
+            // Các ụ tuyết nhỏ dọc mép mái
+            for (let i = -3; i <= 3; i++) {
+                const eaveSnowF = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), thickSnowMat);
+                eaveSnowF.scale.set(1.2, 0.55, 0.85);
+                eaveSnowF.position.set(i * 0.55, 2.55, 1.75);
+                cottage.add(eaveSnowF);
+
+                const eaveSnowB = eaveSnowF.clone();
+                eaveSnowB.position.z = -1.75;
+                cottage.add(eaveSnowB);
+            }
+
+            // Ống khói phủ mũ tuyết
+            const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.15, 0.46), wallMat);
+            chimney.position.set(0.85, 3.75, -0.3);
+            cottage.add(chimney);
+
+            const chimneySnowCap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), thickSnowMat);
+            chimneySnowCap.scale.set(1.1, 0.5, 1.1);
+            chimneySnowCap.position.set(0.85, 4.35, -0.3);
+            cottage.add(chimneySnowCap);
+
+            // Các ô cửa sổ sáng ánh vàng ấm áp
+            const winPositions = [
+                [-0.75, 1.15, 1.37], [0.75, 1.15, 1.37],
+                [-0.75, 1.98, 1.37], [0.75, 1.98, 1.37],
+                [0, 2.95, 1.12]
+            ];
+            winPositions.forEach(([wx, wy, wz]) => {
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.6, 0.08), thickSnowMat);
+                frame.position.set(wx, wy, wz);
+                cottage.add(frame);
+
+                const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.46), windowGlowMat);
+                glass.position.set(wx, wy, wz + 0.05);
+                cottage.add(glass);
+
+                const sillSnow = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), thickSnowMat);
+                sillSnow.scale.set(1.05, 0.3, 0.4);
+                sillSnow.position.set(wx, wy - 0.3, wz + 0.06);
+                cottage.add(sillSnow);
+            });
+
+            // Hàng rào gỗ rõ nét phía trước
+            if (cfg.hasFence) {
+                const fenceGroup = new THREE.Group();
+                const fenceWoodMat = new THREE.MeshStandardMaterial({ color: '#b57b5c', roughness: 0.75 });
+                for (let i = -3; i <= 3; i++) {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.85, 0.15), fenceWoodMat);
+                    post.position.set(i * 0.62, 0.42, 2.35);
+                    fenceGroup.add(post);
+
+                    const postCap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), thickSnowMat);
+                    postCap.position.set(i * 0.62, 0.86, 2.35);
+                    fenceGroup.add(postCap);
+                }
+                const railTop = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.12, 0.1), fenceWoodMat);
+                railTop.position.set(0, 0.65, 2.35);
+                fenceGroup.add(railTop);
+                const railBot = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.11, 0.1), fenceWoodMat);
+                railBot.position.set(0, 0.32, 2.35);
+                fenceGroup.add(railBot);
+                cottage.add(fenceGroup);
+            }
+
+            return cottage;
+        }
+
+        function createBackgroundSnowPine() {
+            const g = new THREE.Group();
+            const pineGreen = new THREE.MeshStandardMaterial({ color: '#7fa88c', roughness: 0.78 });
+            const snowCap = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.68 });
+
+            for (let i = 0; i < 4; i++) {
+                const r = 1.6 - i * 0.32;
+                const h = 1.8 - i * 0.2;
+                const y = 1.1 + i * 1.15;
+
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 18), pineGreen);
+                cone.position.y = y;
+                g.add(cone);
+
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.94, h * 0.68, 18), snowCap);
+                cap.position.y = y + h * 0.24;
+                g.add(cap);
+            }
+            return g;
+        }
+
+        function createPastelBerryBush(x, z) {
+            const bush = new THREE.Group();
+            bush.position.set(x, 0.1, z);
+            const snowMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 });
+            const berryMat = new THREE.MeshStandardMaterial({ color: '#f48fb1', roughness: 0.3 });
+
+            const mound = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 12), snowMat);
+            mound.scale.set(1.3, 0.55, 1.1);
+            bush.add(mound);
+
+            for (let i = 0; i < 14; i++) {
+                const a = (i / 14) * Math.PI * 2;
+                const r = 0.4 + (i % 3) * 0.25;
+                const berry = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), berryMat);
+                berry.position.set(Math.cos(a) * r, 0.42 + (i % 2) * 0.15, Math.sin(a) * r);
+                bush.add(berry);
+            }
+            scene.add(bush);
+        }
+
+        // Tạo chiếc nơ hồng satin 3D mềm mại cho cây thông
+        function createPastelPinkBow() {
+            const bow = new THREE.Group();
+            const bowMat = new THREE.MeshStandardMaterial({
+                color: '#f7a1c4',
+                roughness: 0.35,
+                metalness: 0.08
+            });
+
+            [-1, 1].forEach(side => {
+                const loopGeo = new THREE.TorusGeometry(0.18, 0.075, 12, 24);
+                const loop = new THREE.Mesh(loopGeo, bowMat);
+                loop.scale.set(1.35, 0.85, 0.65);
+                loop.position.set(side * 0.21, 0.04, 0);
+                loop.rotation.z = side * -0.25;
+                bow.add(loop);
+
+                const ribbonGeo = new THREE.BoxGeometry(0.11, 0.36, 0.03);
+                const ribbon = new THREE.Mesh(ribbonGeo, bowMat);
+                ribbon.position.set(side * 0.13, -0.22, 0.02);
+                ribbon.rotation.z = side * 0.28;
+                bow.add(ribbon);
+            });
+
+            const knot = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), bowMat);
+            knot.scale.set(1.1, 0.95, 0.85);
+            bow.add(knot);
+
+            return bow;
+        }
+
+        // Tạo ngôi sao 5 cánh vàng phồng mịn
+        function create5PointStarMesh(outerR, innerR, depth, material) {
+            const shape = new THREE.Shape();
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const angle = (i * Math.PI) / 5 + Math.PI / 2;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (i === 0) shape.moveTo(x, y);
+                else shape.lineTo(x, y);
+            }
+            shape.closePath();
+
+            const extrudeSettings = {
+                depth: depth,
+                bevelEnabled: true,
+                bevelSegments: 4,
+                steps: 1,
+                bevelSize: 0.06,
+                bevelThickness: 0.06
+            };
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            geo.center();
+            return new THREE.Mesh(geo, material);
+        }
+
+        /**
+         * TUYẾT RƠI NHẸ NHÀNG & BÔNG TUYẾT LƠ LỬNG
+         */
+        function buildPastelSnowParticles() {
+            // 1. Hạt tuyết trắng mịn rơi nhẹ
+            const snowCount = 500;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(snowCount * 3);
+            snowData = [];
+
+            for (let i = 0; i < snowCount; i++) {
+                const x = (Math.random() - 0.5) * 38;
+                const y = Math.random() * 18;
+                const z = (Math.random() - 0.5) * 38;
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+                snowData.push({
+                    speedY: 0.35 + Math.random() * 0.55,
+                    swaySpeed: 0.6 + Math.random() * 1.1,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color: '#ffffff',
+                size: 0.18,
+                map: createSoftGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)'),
+                transparent: true,
+                opacity: 0.9,
+                depthWrite: false
+            });
+            snowSystem = new THREE.Points(geo, mat);
+            scene.add(snowSystem);
+
+            // 2. Các tinh thể bông tuyết 6 cánh lớn lơ lửng dịu dàng
+            const flakeTex = createSnowflakeTexture();
+            const flakeCoords = [
+                [-6.8, 7.2, -1.5, 0.85],
+                [6.2, 7.8, -2.0, 0.95],
+                [-5.2, 5.5, 1.5, 0.65],
+                [5.5, 5.2, 1.8, 0.72],
+                [-8.5, 6.2, -4.0, 0.8],
+                [8.4, 6.5, -3.5, 0.85]
+            ];
+            flakeCoords.forEach(([fx, fy, fz, fs], idx) => {
+                const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: flakeTex,
+                    transparent: true,
+                    opacity: 0.85,
+                    depthWrite: false
+                }));
+                sp.position.set(fx, fy, fz);
+                sp.scale.set(fs, fs, 1);
+                sp.userData = { baseY: fy, phase: idx * 1.1 };
+                scene.add(sp);
+                ambientBokehSprites.push(sp);
+            });
+        }
+
+        /**
+         * XỬ LÝ CHẠM / CLICK VÀO QUẢ CHÂU TRÊN CÂY THÔNG
+         */
+        function setupInteractionEvents() {
+            const raycaster = new THREE.Raycaster();
+            const pointer = new THREE.Vector2();
+            let downPos = { x: 0, y: 0 };
+            let downTime = 0;
+
+            const canvasEl = renderer.domElement;
+
+            function getHits(clientX, clientY) {
+                const rect = canvasEl.getBoundingClientRect();
+                pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                return raycaster.intersectObjects(ornamentMeshes, false);
+            }
+
+            canvasEl.addEventListener('pointerdown', (e) => {
+                downPos = { x: e.clientX, y: e.clientY };
+                downTime = performance.now();
+            });
+
+            canvasEl.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'mouse') {
+                    const hits = getHits(e.clientX, e.clientY);
+                    canvasEl.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+                }
+            });
+
+            canvasEl.addEventListener('pointerup', (e) => {
+                const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+                const elapsed = performance.now() - downTime;
+                if (dist < 10 && elapsed < 380) {
+                    const hits = getHits(e.clientX, e.clientY);
+                    if (hits.length > 0) {
+                        const wishIdx = hits[0].object.userData.wishIndex;
+                        openWishModal(wishIdx);
+                    }
+                }
+            });
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /**
+         * VÒNG LẶP ANIMATION 60FPS
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Cây thông luôn tự xoay dịu dàng
+            if (autoRotate && treeGroup) {
+                treeGroup.rotation.y += dt * 0.42;
+            }
+
+            // 2. Ngôi sao đỉnh cây lấp lánh nhẹ
+            if (starMesh && starHaloSprite) {
+                const pulse = 1 + Math.sin(elapsed * 2.8) * 0.06;
+                starMesh.scale.set(pulse, pulse, pulse);
+                starHaloSprite.scale.set(3.1 * pulse, 3.1 * pulse, 1);
+            }
+
+            // 3. Dây đèn đom đóm trên cây nhấp nháy ấm áp
+            fairyLightMeshes.forEach(bulb => {
+                const glow = 1.0 + Math.sin(elapsed * 3.2 + bulb.userData.phase) * 0.65;
+                bulb.material.emissiveIntensity = glow;
+            });
+
+            // 4. Các quả châu lời chúc đung đưa nhẹ
+            ornamentMeshes.forEach((mesh, idx) => {
+                mesh.parent.rotation.z = Math.sin(elapsed * 1.8 + idx) * 0.04;
+            });
+
+            // 5. Tuyết rơi dịu dàng
+            if (snowSystem) {
+                const posArr = snowSystem.geometry.attributes.position.array;
+                for (let i = 0; i < snowData.length; i++) {
+                    const d = snowData[i];
+                    posArr[i * 3 + 1] -= d.speedY * dt;
+                    posArr[i * 3] += Math.sin(elapsed * d.swaySpeed + d.phase) * 0.18 * dt;
+                    if (posArr[i * 3 + 1] < 0) {
+                        posArr[i * 3 + 1] = 18;
+                    }
+                }
+                snowSystem.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // 6. Bông tuyết lớn bồng bềnh nhẹ
+            ambientBokehSprites.forEach(sp => {
+                sp.position.y = sp.userData.baseY + Math.sin(elapsed * 1.3 + sp.userData.phase) * 0.22;
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * ĐIỀU KHIỂN GIAO DIỆN MODAL, TÙY CHỈNH LỜI CHÚC & MÃ QR
+         */
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-3');
+            box.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', '-translate-y-3');
+            }, 2400);
+        }
+
+        function openWishModal(index) {
+            if (!wishes.length) return;
+            currentViewingIndex = ((index % wishes.length) + wishes.length) % wishes.length;
+            const wish = wishes[currentViewingIndex];
+
+            document.getElementById('wish-view-sender').textContent = `Từ: ${wish.sender}`;
+            const recEl = document.getElementById('wish-view-recipient');
+            if (wish.recipient && wish.recipient.trim() !== "") {
+                recEl.textContent = `Gửi đến: ${wish.recipient}`;
+                recEl.classList.remove('hidden');
+            } else {
+                recEl.classList.add('hidden');
+            }
+            document.getElementById('wish-view-message').textContent = wish.message;
+            document.getElementById('wish-badge-color').style.backgroundColor = wish.color;
+
+            const modal = document.getElementById('modal-wish-view');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWishModal() {
+            const modal = document.getElementById('modal-wish-view');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderWishListInCustomize() {
+            const container = document.getElementById('wish-list-container');
+            document.getElementById('wish-count').textContent = wishes.length;
+            container.innerHTML = '';
+
+            wishes.forEach((wish, idx) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-white border border-pink-100 shadow-xs';
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span class="w-6 h-6 rounded-full shrink-0 border-2 border-white shadow-sm" style="background-color: ${wish.color}"></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-[#7c324f] truncate">${escapeHtml(wish.sender)}</p>
+                            <p class="text-xs text-slate-600 truncate">${escapeHtml(wish.message)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-action="edit" data-idx="${idx}" class="px-2.5 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-bold">Sửa</button>
+                        <button type="button" data-action="delete" data-idx="${idx}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Xóa</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function resetCustomizeForm() {
+            editingWishIndex = null;
+            document.getElementById('form-add-wish').reset();
+            document.getElementById('form-title').innerHTML = '<span>✨</span> Treo quả châu lời chúc mới';
+            document.getElementById('btn-submit-wish').innerHTML = '<span>🎄</span> Gắn quả châu lên cây';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            setSelectedColorUI('#f48fb1');
+        }
+
+        function setSelectedColorUI(hex) {
+            selectedColor = hex;
+            document.querySelectorAll('.color-opt').forEach(btn => {
+                if (btn.dataset.color.toLowerCase() === hex.toLowerCase()) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-pink-400', 'scale-105');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-pink-400', 'scale-105');
+                }
+            });
+        }
+
+        function generateShareQR() {
+            const qrContainer = document.getElementById('qrcode-canvas');
+            qrContainer.innerHTML = '';
+            const shareUrl = encodeWishesToUrl(wishes);
+
+            const warningBox = document.getElementById('qr-local-warning');
+            const customVal = document.getElementById('input-base-url').value.trim();
+            if (isLocalOrPreviewEnv() && !/^https?:\/\//i.test(customVal)) {
+                warningBox.classList.remove('hidden');
+            } else {
+                warningBox.classList.add('hidden');
+            }
+
+            // Tự động tăng kích thước ảnh QR khi nội dung dài để từng ô vuông luôn to rõ, sắc nét
+            const qrSize = shareUrl.length > 420 ? 280 : 240;
+
+            new QRCode(qrContainer, {
+                text: shareUrl,
+                width: qrSize,
+                height: qrSize,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.L
+            });
+
+            const densityHint = document.getElementById('qr-density-hint');
+            if (shareUrl.length > 650) {
+                densityHint.textContent = "💡 Mẹo: Khi tải ảnh QR về gửi bạn bè, bạn nên gửi ở chế độ HD / Ảnh gốc để quét nhanh nhất nhé!";
+            } else {
+                densityHint.textContent = "✨ Độ nét tối ưu — Camera điện thoại có thể quét trực tiếp ngay!";
+            }
+            document.getElementById('qr-status-msg').textContent = `Đã đóng gói ${wishes.length} quả châu lời chúc vào mã QR!`;
+        }
+
+        function setupUIListeners() {
+            // 1. Nút bật / tắt tự xoay cây thông
+            const btnRotate = document.getElementById('btn-toggle-rotate');
+            btnRotate.addEventListener('click', () => {
+                autoRotate = !autoRotate;
+                btnRotate.classList.toggle('active', autoRotate);
+                document.getElementById('rotate-text').textContent = autoRotate ? 'Đang xoay' : 'Tạm dừng';
+                document.getElementById('rotate-icon').textContent = autoRotate ? '✨' : '⏸️';
+            });
+
+            // 2. Nút gợi ý phía dưới mở ngẫu nhiên 1 lời chúc
+            document.getElementById('hint-pill').addEventListener('click', () => {
+                openWishModal(Math.floor(Math.random() * wishes.length));
+            });
+
+            // 3. Modal xem lời chúc
+            document.getElementById('close-wish-view').addEventListener('click', closeWishModal);
+            document.getElementById('btn-done-wish').addEventListener('click', closeWishModal);
+            document.getElementById('btn-next-wish').addEventListener('click', () => {
+                openWishModal(currentViewingIndex + 1);
+            });
+            document.getElementById('modal-wish-view').addEventListener('click', (e) => {
+                if (e.target.id === 'modal-wish-view') closeWishModal();
+            });
+
+            // 4. Modal tùy chỉnh lời chúc
+            const modalCustom = document.getElementById('modal-customize');
+            document.getElementById('btn-open-customize').addEventListener('click', () => {
+                resetCustomizeForm();
+                renderWishListInCustomize();
+                modalCustom.classList.remove('hidden');
+                modalCustom.classList.add('flex');
+            });
+            document.getElementById('close-customize').addEventListener('click', () => {
+                modalCustom.classList.add('hidden');
+                modalCustom.classList.remove('flex');
+            });
+            modalCustom.addEventListener('click', (e) => {
+                if (e.target.id === 'modal-customize') {
+                    modalCustom.classList.add('hidden');
+                    modalCustom.classList.remove('flex');
+                }
+            });
+
+            // Chọn màu quả châu
+            document.querySelectorAll('.color-opt').forEach(btn => {
+                btn.addEventListener('click', () => setSelectedColorUI(btn.dataset.color));
+            });
+
+            // Hủy chỉnh sửa
+            document.getElementById('btn-cancel-edit').addEventListener('click', resetCustomizeForm);
+
+            // Submit thêm hoặc sửa lời chúc
+            document.getElementById('form-add-wish').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const sender = document.getElementById('input-sender').value.trim();
+                const recipient = document.getElementById('input-recipient').value.trim();
+                const message = document.getElementById('input-message').value.trim();
+                if (!sender || !message) return;
+
+                if (editingWishIndex !== null) {
+                    wishes[editingWishIndex] = {
+                        ...wishes[editingWishIndex],
+                        sender,
+                        recipient,
+                        message,
+                        color: selectedColor
+                    };
+                    showToast('Đã cập nhật lời chúc trên quả châu!');
+                } else {
+                    if (wishes.length >= 16) {
+                        showToast('Cây thông tối đa 16 quả châu lời chúc nhé!');
+                        return;
+                    }
+                    wishes.push({
+                        id: Date.now(),
+                        sender,
+                        recipient,
+                        message,
+                        color: selectedColor
+                    });
+                    showToast('Đã treo thêm quả châu lời chúc lên cây!');
+                }
+
+                rebuildOrnamentsOnTree();
+                renderWishListInCustomize();
+                resetCustomizeForm();
+            });
+
+            // Sửa / xóa trong danh sách quả châu
+            document.getElementById('wish-list-container').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const idx = Number(btn.dataset.idx);
+                const action = btn.dataset.action;
+
+                if (action === 'delete') {
+                    if (wishes.length <= 1) {
+                        showToast('Cần giữ lại ít nhất 1 quả châu lời chúc trên cây!');
+                        return;
+                    }
+                    wishes.splice(idx, 1);
+                    rebuildOrnamentsOnTree();
+                    renderWishListInCustomize();
+                    if (editingWishIndex === idx) resetCustomizeForm();
+                    showToast('Đã gỡ quả châu khỏi cây!');
+                } else if (action === 'edit') {
+                    const w = wishes[idx];
+                    editingWishIndex = idx;
+                    document.getElementById('input-sender').value = w.sender;
+                    document.getElementById('input-recipient').value = w.recipient || '';
+                    document.getElementById('input-message').value = w.message;
+                    setSelectedColorUI(w.color);
+                    document.getElementById('form-title').innerHTML = '<span>✏️</span> Đang chỉnh sửa lời chúc';
+                    document.getElementById('btn-submit-wish').innerHTML = '<span>💾</span> Lưu thay đổi';
+                    document.getElementById('btn-cancel-edit').classList.remove('hidden');
+                }
+            });
+
+            // Khôi phục mặc định
+            document.getElementById('btn-reset-wishes').addEventListener('click', () => {
+                wishes = JSON.parse(JSON.stringify(DEFAULT_WISHES));
+                rebuildOrnamentsOnTree();
+                renderWishListInCustomize();
+                resetCustomizeForm();
+                showToast('Đã khôi phục các lời chúc mặc định!');
+            });
+
+            // 5. Modal tạo mã QR
+            const modalQr = document.getElementById('modal-qr');
+            document.getElementById('btn-open-qr').addEventListener('click', () => {
+                generateShareQR();
+                modalQr.classList.remove('hidden');
+                modalQr.classList.add('flex');
+            });
+            document.getElementById('btn-apply-base-url').addEventListener('click', () => {
+                const val = document.getElementById('input-base-url').value.trim();
+                if (!/^https?:\/\//i.test(val)) {
+                    showToast('Vui lòng nhập link bắt đầu bằng https://');
+                    return;
+                }
+                generateShareQR();
+                showToast('Đã cập nhật mã QR theo link web của bạn!');
+            });
+            document.getElementById('close-qr').addEventListener('click', () => {
+                modalQr.classList.add('hidden');
+                modalQr.classList.remove('flex');
+            });
+            modalQr.addEventListener('click', (e) => {
+                if (e.target.id === 'modal-qr') {
+                    modalQr.classList.add('hidden');
+                    modalQr.classList.remove('flex');
+                }
+            });
+
+            // Tải ảnh QR về máy
+            document.getElementById('btn-download-qr').addEventListener('click', () => {
+                const canvas = document.querySelector('#qrcode-canvas canvas');
+                const img = document.querySelector('#qrcode-canvas img');
+                const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+                if (!dataUrl) return;
+
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = 'thiep-giang-sinh-3d-qr.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('Đã tải ảnh mã QR về thiết bị!');
+            });
+
+            // Sao chép link chia sẻ
+            document.getElementById('btn-copy-link').addEventListener('click', () => {
+                const shareUrl = encodeWishesToUrl(wishes);
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('Đã sao chép đường link thiệp Giáng sinh!');
+            });
+        }
+
+        // Khởi chạy toàn bộ ứng dụng khi trang tải xong
+        window.onload = function () {
+            if (isViewerMode) {
+                const toolbar = document.getElementById('creator-toolbar');
+                if (toolbar) toolbar.classList.add('hidden');
+            }
+            init3D();
+            setupUIListeners();
+            animate();
+        };
+    </script>
 </body>
 </html>
